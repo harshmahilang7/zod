@@ -718,3 +718,19 @@ test("when", () => {
     }
   `);
 });
+
+test("ctx.addIssue does not mutate the issue object it receives", () => {
+  const taken = Object.freeze({ code: "custom", message: "already taken" } as const);
+  const name = z.string().superRefine((_, ctx) => ctx.addIssue(taken));
+
+  const first = name.safeParse("first", { reportInput: true });
+  const second = name.safeParse("second", { reportInput: true });
+
+  expect(first.success).toBe(false);
+  expect(second.success).toBe(false);
+  if (!first.success && !second.success) {
+    expect(first.error.issues[0].input).toBe("first");
+    expect(second.error.issues[0].input).toBe("second");
+  }
+  expect(Object.keys(taken)).toEqual(["code", "message"]);
+});
