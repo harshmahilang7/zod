@@ -555,7 +555,7 @@ describe("toJSONSchema", () => {
             "pattern": "cruel",
           },
           {
-            "pattern": "^.{10,}dark",
+            "pattern": "^[\\s\\S]{10,}dark",
           },
           {
             "pattern": ".*world$",
@@ -594,7 +594,7 @@ describe("toJSONSchema", () => {
             "type": "string",
           },
           {
-            "pattern": "^.{10,}dark",
+            "pattern": "^[\\s\\S]{10,}dark",
             "type": "string",
           },
           {
@@ -650,13 +650,14 @@ describe("toJSONSchema", () => {
 
   test("includes with position emits a pattern matching runtime semantics", () => {
     // String.prototype.includes(sub, position) matches `sub` at `position` OR
-    // LATER, so the JSON Schema pattern must allow >= position leading chars.
+    // LATER, so the JSON Schema pattern must allow >= position leading chars
+    // (including line terminators).
     const schema = z.string().includes("foo", { position: 2 });
     const json = z.toJSONSchema(schema) as { pattern?: string };
-    expect(json.pattern).toBe("^.{2,}foo");
+    expect(json.pattern).toBe("^[\\s\\S]{2,}foo");
 
     const re = new RegExp(json.pattern!);
-    for (const input of ["xxfoo", "xxxfoo", "xfoo", "ab"]) {
+    for (const input of ["xxfoo", "xxxfoo", "x\nfoo", "x\rfoo", "x\u2028foo", "x\u2029foo", "xfoo", "\nfoo", "ab"]) {
       expect(re.test(input)).toBe(schema.safeParse(input).success);
     }
   });
